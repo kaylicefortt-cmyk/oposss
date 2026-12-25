@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Опрос: страх публичных выступлений</title>
+<style>
+  :root{
+    --bg:#fff7fb; --card:#ffffff; --accent:#ff5c8a; --accent2:#7c5cff;
+    --text:#1f1b2e; --muted:#6b6480; --border:#f0d9e6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+  .wrap{max-width:820px;margin:0 auto;padding:26px 20px 60px}
+  h1{font-size:1.7rem;margin-bottom:6px}
+  .lead{color:var(--muted);margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 6px 24px rgba(255,92,138,.06)}
+  .q{margin-bottom:22px}
+  .q p{font-weight:700;margin-bottom:10px}
+  .opt{display:block;width:100%;text-align:left;background:#fff0f6;border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:10px;margin-bottom:7px;cursor:pointer;font-size:.98rem}
+  .opt:hover{border-color:var(--accent)}
+  .opt.sel{border-color:var(--accent);background:#ffe3ef;font-weight:600}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border:none;padding:13px 24px;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;margin:6px 6px 0 0}
+  .btn:hover{opacity:.9}
+  .btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+  .btn.purple{background:var(--accent2)}
+  .bar-row{margin-bottom:12px}
+  .bar-label{display:flex;justify-content:space-between;font-size:.92rem;margin-bottom:4px}
+  .bar{height:16px;background:#ffe3ef;border-radius:8px;overflow:hidden}
+  .bar > div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s}
+  .stat{font-size:2rem;font-weight:800;color:var(--accent)}
+  .muted{color:var(--muted);font-size:.9rem}
+  .hidden{display:none}
+  .meme{background:#f3f0ff;border:1px dashed var(--accent2);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:.95rem}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Опрос: страх публичных выступлений</h1>
+  <p class="lead">Мини-опрос для исследовательской работы «Профессия — говорить». Ответьте на 5 вопросов — и увидите результаты в реальном времени.</p>
+
+  <!-- ЭКРАН ОПРОСА -->
+  <section id="screen-quiz">
+    <div class="card">
+      <div id="questions"></div>
+      <button class="btn" onclick="submitQuiz()">Показать результаты</button>
+      <button class="btn ghost" onclick="resetQuiz()">Сбросить</button>
+      <div id="error" class="muted" style="margin-top:10px;color:#ef4444"></div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН РЕЗУЛЬТАТОВ -->
+  <section id="screen-results" class="hidden">
+    <div class="card">
+      <h2 style="color:var(--accent);margin-bottom:12px">Результаты</h2>
+      <p class="stat" id="statFear">—</p>
+      <p class="muted" id="statFearLabel">испытывают страх публичных выступлений</p>
+      <div class="bar-row">
+        <div class="bar-label"><span>Боятся выступлений</span><span id="pFear">0%</span></div>
+        <div class="bar"><div id="bFear"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Знают техники, но не применяют</span><span id="pKnow">0%</span></div>
+        <div class="bar"><div id="bKnow"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Готовы развиваться системно</span><span id="pReady">0%</span></div>
+        <div class="bar"><div id="bReady"></div></div>
+      </div>
+      <div class="meme"><b>Вывод:</b> большинство испытывает страх, знает о техниках, но не применяет их. Значит, нужен практический алгоритм действий — памятка или гайд.</div>
+    </div>
+    <div class="card">
+      <h2 style="color:var(--accent);margin-bottom:12px">Разбивка по вопросам</h2>
+      <div id="breakdown"></div>
+    </div>
+    <button class="btn" onclick="backToQuiz()">← Пройти заново</button>
+  </section>
+
+  <footer>Опрос для проекта «Профессия — говорить» · 2026</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: 'Испытываете ли вы страх перед публичным выступлением?',
+    opts: ['Да, сильный', 'Да, небольшой', 'Нет'],
+    key: 'fear'
+  },
+  {
+    q: 'Что вызывает наибольшее волнение?',
+    opts: ['Оценка окружающих', 'Страх забыть текст', 'Внимание к внешности'],
+    key: 'cause'
+  },
+  {
+    q: 'Знаете ли вы техники преодоления волнения?',
+    opts: ['Да, применяю', 'Слышал(а), но не применяю', 'Нет'],
+    key: 'know'
+  },
+  {
+    q: 'Что помогает вам справиться с волнением?',
+    opts: ['Дыхание', 'Подготовка и репетиция', 'Поддержка друзей'],
+    key: 'help'
+  },
+  {
+    q: 'Готовы ли вы развивать ораторские навыки системно?',
+    opts: ['Да', 'Скорее да', 'Нет'],
+    key: 'ready'
+  }
+];
+
+// Демо-данные (для презентации): можно заменить на реальные
+const DEMO = {
+  fear:  [14, 7, 3],
+  cause: [11, 8, 5],
+  know:  [5, 12, 7],
+  help:  [9, 8, 7],
+  ready: [19, 4, 1]
+};
+
+const answers = {};
+const qWrap = document.getElementById('questions');
+
+QUESTIONS.forEach((item, qi) => {
+  const div = document.createElement('div');
+  div.className = 'q';
+  const p = document.createElement('p');
+  p.textContent = (qi + 1) + '. ' + item.q;
+  div.appendChild(p);
+  item.opts.forEach((opt, oi) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = opt;
+    b.onclick = () => {
+      div.querySelectorAll('.opt').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      answers[item.key] = oi;
+      document.getElementById('error').textContent = '';
+    };
+    div.appendChild(b);
+  });
+  qWrap.appendChild(div);
+});
+
+function submitQuiz() {
+  const missing = QUESTIONS.filter(item => answers[item.key] === undefined);
+  if (missing.length) {
+    document.getElementById('error').textContent = 'Ответьте, пожалуйста, на все вопросы 🙂';
+    return;
+  }
+
+  // Считаем результаты: демо-данные + ответ пользователя
+  const data = {};
+  QUESTIONS.forEach(item => {
+    data[item.key] = DEMO[item.key].slice();
+    data[item.key][answers[item.key]] += 1;
+  });
+
+  const total = data.fear.reduce((a, b) => a + b, 0);
+
+  // Главные проценты
+  const fearPct = Math.round((data.fear[0] + data.fear[1]) / total * 100);
+  const knowPct = Math.round(data.know[1] / total * 100);
+  const readyPct = Math.round((data.ready[0] + data.ready[1]) / total * 100);
+
+  document.getElementById('statFear').textContent = fearPct + '%';
+  document.getElementById('statFearLabel').textContent = 'испытывают страх публичных выступлений';
+  document.getElementById('pFear').textContent = fearPct + '%';
+  document.getElementById('pKnow').textContent = knowPct + '%';
+  document.getElementById('pReady').textContent = readyPct + '%';
+  document.getElementById('bFear').style.width = fearPct + '%';
+  document.getElementById('bKnow').style.width = knowPct + '%';
+  document.getElementById('bReady').style.width = readyPct + '%';
+
+  // Разбивка
+  const bd = document.getElementById('breakdown');
+  bd.innerHTML = '';
+  QUESTIONS.forEach((item, qi) => {
+    const block = document.createElement('div');
+    block.style.marginBottom = '18px';
+    const title = document.createElement('p');
+    title.style.fontWeight = '700';
+    title.textContent = (qi + 1) + '. ' + item.q;
+    block.appendChild(title);
+    item.opts.forEach((opt, oi) => {
+      const val = data[item.key][oi];
+      const pct = Math.round(val / total * 100);
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      const label = document.createElement('div');
+      label.className = 'bar-label';
+      label.innerHTML = '<span>' + opt + '</span><span>' + val + ' чел. · ' + pct + '%</span>';
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const fill = document.createElement('div');
+      fill.style.width = pct + '%';
+      bar.appendChild(fill);
+      row.appendChild(label);
+      row.appendChild(bar);
+      block.appendChild(row);
+    });
+    bd.appendChild(block);
+  });
+
+  document.getElementById('screen-quiz').classList.add('hidden');
+  document.getElementById('screen-results').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetQuiz() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.querySelectorAll('.opt').forEach(x => x.classList.remove('sel'));
+  document.getElementById('error').textContent = '';
+}
+
+function backToQuiz() {
+  resetQuiz();
+  document.getElementById('screen-results').classList.add('hidden');
+  document.getElementById('screen-quiz').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
